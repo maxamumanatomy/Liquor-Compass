@@ -124,7 +124,7 @@
     </div>
   </section>
 
-  <footer>Store data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
+  <footer>Store data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · TomTom</footer>
 </main>
 
 <script>
@@ -136,6 +136,8 @@
     'https://overpass.private.coffee/api/interpreter',
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
   ];
+  // Free TomTom key (developer.tomtom.com, no credit card). Leave empty to use only OpenStreetMap.
+  const TOMTOM_KEY = '';
   const SEARCH_RADII_M = [16000, 50000]; // ~10 mi in one go, then ~30 mi if nothing
   const REFETCH_AFTER_M = 800;   // look again after moving this far
   const FEET_BELOW = 1000;       // show feet under 1,000 ft (~0.19 mi)
@@ -284,6 +286,63 @@
     return { id: el.type + el.id, lat, lon, name: t.name || t.brand || 'Liquor store',
       address, hours: t.opening_hours || '' };
   }
+  async function fetchJSON(url, ms, opts = {}) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { ...opts, signal: ctl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  // Source 1: TomTom business listings (free key, no credit card)
+  async function searchTomTom(here) {
+    const base = 'https://api.tomtom.com/search/2/categorySearch/';
+    const qs = ['liquor store', 'wine spirits'];
+    const res = await Promise.allSettled(qs.map(q => fetchJSON(
+      `${base}${encodeURIComponent(q)}.json?key=${TOMTOM_KEY}&lat=${here.lat}&lon=${here.lon}&radius=25000&limit=50`, 12000)));
+    const ok = res.filter(r => r.status === 'fulfilled');
+    if (!ok.length) throw new Error('TomTom failed');
+    return ok.flatMap(r => r.value.results || []).filter(x => x.position && x.poi).map(x => ({
+      id: 'tt' + x.id, lat: x.position.lat, lon: x.position.lon,
+      name: x.poi.name || 'Liquor store',
+      address: (x.address && (x.address.streetNumber ? x.address.streetNumber + ' ' : '') + (x.address.streetName || '')) || '',
+      hours: ''
+    }));
+  }
+
+  // Source 2: OpenStreetMap via Overpass (no key)
+  async function searchOverpass(here) {
+    for (const r of SEARCH_RADII_M) {
+      const found = (await queryOverpass(here.lat, here.lon, r)).map(parseStore).filter(Boolean);
+      if (found.length) return found;
+    }
+    return [];
+  }
+
+  // Source 3: OpenStreetMap via Nominatim (no key, different servers)
+  async function searchNominatim(here) {
+    const dLat = 0.15, dLon = 0.19; // roughly a 20-mile box
+    const box = [here.lon - dLon, here.lat + dLat, here.lon + dLon, here.lat - dLat].join(',');
+    const list = await fetchJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=liquor+store&limit=40&bounded=1&viewbox=${box}`, 15000);
+    return list.map(x => ({
+      id: (x.osm_type || '') + x.osm_id, lat: +x.lat, lon: +x.lon,
+      name: x.name || 'Liquor store',
+      address: (x.display_name || '').split(',').slice(1, 3).join(',').trim(), hours: ''
+    }));
+  }
+
+  // Combine results, dropping the same store reported twice
+  function mergeStores(a, b) {
+    const out = a.slice();
+    for (const s of b) {
+      if (out.some(o => o.id === s.id || distanceM(o, s) < 45)) continue;
+      out.push(s);
+    }
+    return out;
+  }
+
   async function loadStores() {
     if (fetching || !pos) return;
     fetching = true;
@@ -293,28 +352,35 @@
       if (cached && cached.length) { stores = cached; render(); }
     }
     setStatus(stores.length ? '' : 'Searching for liquor stores…');
-    try {
-      let found = [];
-      for (const r of SEARCH_RADII_M) {
-        const seen = new Set();
-        found = (await queryOverpass(here.lat, here.lon, r)).map(parseStore)
-          .filter(s => s && !seen.has(s.id) && seen.add(s.id));
-        if (found.length) break;
+
+    const sources = [searchOverpass(here), searchNominatim(here)];
+    if (TOMTOM_KEY) sources.unshift(searchTomTom(here));
+    let merged = [], anyOk = false;
+    await Promise.allSettled(sources.map(p => p.then(list => {
+      anyOk = true;
+      merged = mergeStores(merged, list);
+      if (merged.length) {           // show results as soon as any source answers
+        stores = merged.slice();
+        lastFetchAt = here;
+        $('fallback').hidden = true;
+        setStatus('');
+        render();
       }
-      stores = found;
+    })));
+
+    if (merged.length) saveCache(here, merged);
+    else if (anyOk) {
       lastFetchAt = here;
-      if (found.length) saveCache(here, found);
-      $('fallback').hidden = !!found.length;
-      if (!found.length) showFallback(here);
-      setStatus(found.length ? '' : 'No liquor stores found within about 30 miles.');
-    } catch (e) {
-      setStatus(stores.length ? '' : 'The store database is busy right now. Retrying…');
-      if (!stores.length) showFallback(here);
+      stores = [];
+      showFallback(here);
+      setStatus('No liquor stores found nearby.');
+    } else if (!stores.length) {
+      setStatus('Couldn\u2019t reach any store database. Retrying…');
+      showFallback(here);
       setTimeout(() => { if (!stores.length && started && !document.hidden) loadStores(); }, 8000);
-    } finally {
-      fetching = false;
-      render();
     }
+    fetching = false;
+    render();
   }
 
   function showFallback(here) {
