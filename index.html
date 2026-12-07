@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#121014">
+<meta name="theme-color" content="#04060b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Liquor Compass">
@@ -13,29 +13,31 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
   :root {
-    --bg: #121014;
-    --panel: #1c1920;
-    --line: #2e2a33;
-    --text: #f3eee8;
-    --muted: #9d958c;
-    --amber: #e8a33d;
-    --amber-dim: #8a5f22;
+    --bg: #04060b;
+    --panel: #0a111d;
+    --line: #15233a;
+    --text: #e8f3ff;
+    --muted: #7c8ca6;
+    --accent: #38bdff;
+    --glow: rgba(56, 189, 255, .55);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  html, body { margin: 0; height: 100%; color: var(--text);
+    background: radial-gradient(120% 70% at 50% 0%, #0b1a33 0%, var(--bg) 60%) fixed, var(--bg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
     padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 16px); }
   h1 { font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
-    font-weight: 600; margin: 0 0 8px; }
+    font-weight: 600; margin: 0 0 8px; color: var(--accent); text-shadow: 0 0 12px var(--glow); }
   [hidden] { display: none !important; }
 
   /* Start screen */
   #start { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; max-width: 340px; gap: 18px; }
   #start p { color: var(--muted); line-height: 1.5; margin: 0; }
-  button.primary { background: var(--amber); color: #1a1205; border: 0; border-radius: 999px;
-    font-size: 18px; font-weight: 700; padding: 16px 44px; cursor: pointer; }
+  button.primary { background: transparent; color: var(--text); border: 1.5px solid var(--accent); border-radius: 999px;
+    font-size: 18px; font-weight: 700; padding: 15px 44px; cursor: pointer; letter-spacing: .04em;
+    box-shadow: 0 0 18px var(--glow), inset 0 0 14px rgba(56,189,255,.25); text-shadow: 0 0 10px var(--glow); }
   button.primary:active { transform: scale(.97); }
 
   /* Compass */
@@ -43,13 +45,13 @@
   .dial { position: relative; width: min(82vw, 340px); aspect-ratio: 1; margin: 10px 0 6px; }
   .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   #ring { will-change: transform; }
-  #arrow { will-change: transform; filter: drop-shadow(0 4px 14px rgba(232,163,61,.35)); }
+  #arrow { will-change: transform; filter: drop-shadow(0 0 6px rgba(56,189,255,.9)) drop-shadow(0 0 18px rgba(56,189,255,.45)); }
   .dial .heading-mark { position: absolute; top: -4px; left: 50%; width: 0; height: 0; transform: translateX(-50%);
-    border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid var(--text); }
+    border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
 
   .dist { font-size: 56px; font-weight: 800; letter-spacing: -.02em; line-height: 1; margin-top: 8px;
-    font-variant-numeric: tabular-nums; }
-  .dir { color: var(--amber); font-size: 17px; font-weight: 600; margin-top: 8px; min-height: 22px; }
+    font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(56,189,255,.35); }
+  .dir { color: var(--accent); font-size: 17px; font-weight: 600; margin-top: 8px; min-height: 22px; }
   .store { text-align: center; margin-top: 14px; }
   .store .name { font-size: 20px; font-weight: 700; }
   .store .meta { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.4; }
@@ -66,10 +68,10 @@
     background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); padding: 12px 2px;
     font-size: 15px; text-align: left; cursor: pointer; }
   .list button .d { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .list button.on { color: var(--amber); }
-  .list button.on .d { color: var(--amber); }
+  .list button.on { color: var(--accent); }
+  .list button.on .d { color: var(--accent); }
 
-  footer { margin-top: auto; padding-top: 18px; font-size: 11px; color: #6b645d; text-align: center; }
+  footer { margin-top: auto; padding-top: 18px; font-size: 11px; color: #4a5870; text-align: center; }
   footer a { color: inherit; }
 </style>
 </head>
@@ -79,8 +81,8 @@
 
   <section id="start">
     <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="44" fill="none" stroke="#2e2a33" stroke-width="6"/>
-      <path d="M50 12 L66 62 L50 53 L34 62 Z" fill="#e8a33d"/>
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#38bdff" stroke-width="3" opacity=".5"/>
+      <path d="M50 12 L66 62 L50 53 L34 62 Z" fill="#38bdff" style="filter:drop-shadow(0 0 6px #38bdff)"/>
     </svg>
     <p>Points you to the nearest liquor store with distance in miles, switching to feet when you're close.</p>
     <p>Your location is only used while this screen is open. It stops as soon as you leave the app.</p>
@@ -92,9 +94,9 @@
       <div class="heading-mark" aria-hidden="true"></div>
       <svg id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
       <svg id="arrow" viewBox="0 0 200 200" aria-hidden="true">
-        <path d="M100 30 L128 128 L100 112 L72 128 Z" fill="#e8a33d"/>
-        <path d="M100 30 L100 112 L72 128 Z" fill="#f2c069"/>
-        <circle cx="100" cy="100" r="5" fill="#121014"/>
+        <path d="M100 30 L128 128 L100 112 L72 128 Z" fill="#1d8fe0"/>
+        <path d="M100 30 L100 112 L72 128 Z" fill="#7fd8ff"/>
+        <circle cx="100" cy="100" r="5" fill="#04060b"/>
       </svg>
     </div>
 
@@ -130,7 +132,7 @@
     'https://overpass.kumi.systems/api/interpreter',
     'https://overpass.private.coffee/api/interpreter'
   ];
-  const SEARCH_RADII_M = [3000, 8000, 20000, 50000]; // widen until something is found
+  const SEARCH_RADII_M = [16000, 50000]; // ~10 mi in one go, then ~30 mi if nothing
   const REFETCH_AFTER_M = 800;   // look again after moving this far
   const FEET_BELOW = 1000;       // show feet under 1,000 ft (~0.19 mi)
   const ARRIVED_FT = 60;
@@ -169,18 +171,18 @@
 
   // ---------- Compass ring ----------
   (function drawRing() {
-    let s = '<circle cx="100" cy="100" r="92" fill="#1c1920" stroke="#2e2a33" stroke-width="2"/>';
+    let s = '<circle cx="100" cy="100" r="92" fill="#070d18" stroke="#38bdff" stroke-opacity=".55" stroke-width="1.5" style="filter:drop-shadow(0 0 6px rgba(56,189,255,.6))"/>';
     for (let a = 0; a < 360; a += 10) {
       const major = a % 90 === 0, mid = a % 30 === 0;
       const r1 = 90, r2 = major ? 78 : mid ? 82 : 86;
       const x1 = 100 + r1 * Math.sin(rad(a)), y1 = 100 - r1 * Math.cos(rad(a));
       const x2 = 100 + r2 * Math.sin(rad(a)), y2 = 100 - r2 * Math.cos(rad(a));
-      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? '#f3eee8' : '#5a535f'}" stroke-width="${major ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? '#bfe9ff' : '#24344f'}" stroke-width="${major ? 2.5 : 1.5}" stroke-linecap="round"/>`;
     }
     [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => {
       const x = 100 + 66 * Math.sin(rad(a)), y = 100 - 66 * Math.cos(rad(a));
       s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700"
-        fill="${t === 'N' ? '#e8a33d' : '#9d958c'}" transform="rotate(${a} ${x} ${y})" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${t}</text>`;
+        fill="${t === 'N' ? '#38bdff' : '#7c8ca6'}" transform="rotate(${a} ${x} ${y})" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${t}</text>`;
     });
     $('ring').innerHTML = s;
   })();
@@ -188,6 +190,9 @@
   // ---------- Location (foreground only) ----------
   function startWatch() {
     if (watchId !== null || !('geolocation' in navigator)) return;
+    // A quick rough fix starts the store search while precise GPS warms up
+    if (!pos) navigator.geolocation.getCurrentPosition(p => { if (!pos) onPosition(p); }, () => {},
+      { enableHighAccuracy: false, maximumAge: 600000, timeout: 8000 });
     watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
   }
@@ -236,20 +241,35 @@
   }
 
   // ---------- Store lookup (OpenStreetMap) ----------
+  // Asks every server at once and takes whichever answers first.
   async function queryOverpass(lat, lon, radius) {
-    const q = `[out:json][timeout:25];nwr["shop"~"^(alcohol|wine)$"](around:${radius},${lat},${lon});out center tags;`;
-    let lastErr;
-    for (const url of OVERPASS) {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 25000);
-      try {
-        const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return (await r.json()).elements || [];
-      } catch (e) { lastErr = e; } finally { clearTimeout(t); }
-    }
-    throw lastErr;
+    const a = `(around:${radius},${lat},${lon})`;
+    const q = `[out:json][timeout:15];(` +
+      `nwr["shop"~"^(alcohol|wine|beverages)$"]${a};` +
+      `nwr["shop"]["name"~"liquor|spirits|package goods|wine|beer",i]${a};` +
+      `);out center tags;`;
+    const ctls = OVERPASS.map(() => new AbortController());
+    const tries = OVERPASS.map((url, i) => {
+      const t = setTimeout(() => ctls[i].abort(), 12000);
+      return fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctls[i].signal })
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(j => { ctls.forEach((c, k) => k !== i && c.abort()); return j.elements || []; })
+        .finally(() => clearTimeout(t));
+    });
+    return Promise.any(tries);
+  }
+
+  // Remembers the last results so reopening the app shows a store right away.
+  function saveCache(here, list) {
+    try { localStorage.setItem('lc-cache', JSON.stringify({ lat: here.lat, lon: here.lon, at: Date.now(), list })); } catch (_) {}
+  }
+  function loadCache(here) {
+    try {
+      const c = JSON.parse(localStorage.getItem('lc-cache') || 'null');
+      if (c && Date.now() - c.at < 7 * 864e5 && distanceM(c, here) < 5000) return c.list;
+    } catch (_) {}
+    return null;
   }
   function parseStore(el) {
     const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
@@ -264,15 +284,22 @@
     if (fetching || !pos) return;
     fetching = true;
     const here = { lat: pos.lat, lon: pos.lon };
-    setStatus(stores.length ? 'Updating nearby stores…' : 'Searching for liquor stores…');
+    if (!stores.length) {
+      const cached = loadCache(here);
+      if (cached && cached.length) { stores = cached; render(); }
+    }
+    setStatus(stores.length ? '' : 'Searching for liquor stores…');
     try {
       let found = [];
       for (const r of SEARCH_RADII_M) {
-        found = (await queryOverpass(here.lat, here.lon, r)).map(parseStore).filter(Boolean);
+        const seen = new Set();
+        found = (await queryOverpass(here.lat, here.lon, r)).map(parseStore)
+          .filter(s => s && !seen.has(s.id) && seen.add(s.id));
         if (found.length) break;
       }
       stores = found;
       lastFetchAt = here;
+      if (found.length) saveCache(here, found);
       setStatus(found.length ? '' : 'No liquor stores found within about 30 miles.');
     } catch (e) {
       setStatus('Couldn’t reach the store database. Check your connection and tap Refresh.');
