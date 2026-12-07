@@ -61,6 +61,8 @@
 
   .status { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; min-height: 18px; line-height: 1.4; }
 
+  .fallback { margin-top: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px;
+    padding: 10px 20px; font-size: 14px; text-decoration: none; box-shadow: 0 0 12px rgba(56,189,255,.3); }
   .list { width: 100%; margin-top: 18px; border-top: 1px solid var(--line); }
   .list h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
     margin: 14px 0 6px; font-weight: 600; }
@@ -114,6 +116,7 @@
     </div>
 
     <div class="status" id="status"></div>
+    <a class="fallback" id="fallback" target="_blank" rel="noopener" hidden>Search liquor stores in Maps</a>
 
     <div class="list" id="listWrap" hidden>
       <h2>Nearby · tap to target</h2>
@@ -130,7 +133,8 @@
   const OVERPASS = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter'
+    'https://overpass.private.coffee/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
   ];
   const SEARCH_RADII_M = [16000, 50000]; // ~10 mi in one go, then ~30 mi if nothing
   const REFETCH_AFTER_M = 800;   // look again after moving this far
@@ -244,13 +248,13 @@
   // Asks every server at once and takes whichever answers first.
   async function queryOverpass(lat, lon, radius) {
     const a = `(around:${radius},${lat},${lon})`;
-    const q = `[out:json][timeout:15];(` +
+    const q = `[out:json][timeout:25];(` +
       `nwr["shop"~"^(alcohol|wine|beverages)$"]${a};` +
       `nwr["shop"]["name"~"liquor|spirits|package goods|wine|beer",i]${a};` +
       `);out center tags;`;
     const ctls = OVERPASS.map(() => new AbortController());
     const tries = OVERPASS.map((url, i) => {
-      const t = setTimeout(() => ctls[i].abort(), 12000);
+      const t = setTimeout(() => ctls[i].abort(), 30000);
       return fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctls[i].signal })
         .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -300,13 +304,25 @@
       stores = found;
       lastFetchAt = here;
       if (found.length) saveCache(here, found);
+      $('fallback').hidden = !!found.length;
+      if (!found.length) showFallback(here);
       setStatus(found.length ? '' : 'No liquor stores found within about 30 miles.');
     } catch (e) {
-      setStatus('Couldn’t reach the store database. Check your connection and tap Refresh.');
+      setStatus(stores.length ? '' : 'The store database is busy right now. Retrying…');
+      if (!stores.length) showFallback(here);
+      setTimeout(() => { if (!stores.length && started && !document.hidden) loadStores(); }, 8000);
     } finally {
       fetching = false;
       render();
     }
+  }
+
+  function showFallback(here) {
+    const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+    $('fallback').href = isApple
+      ? `https://maps.apple.com/?q=liquor+store&sll=${here.lat},${here.lon}`
+      : `https://www.google.com/maps/search/liquor+store/@${here.lat},${here.lon},14z`;
+    $('fallback').hidden = false;
   }
 
   // ---------- Rendering ----------
