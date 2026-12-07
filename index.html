@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liquor Compass">
+<title>Liquor Compass</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    --bg: #121014;
+    --panel: #1c1920;
+    --line: #2e2a33;
+    --text: #f3eee8;
+    --muted: #9d958c;
+    --amber: #e8a33d;
+    --amber-dim: #8a5f22;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 16px); }
+  h1 { font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
+    font-weight: 600; margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+
+  /* Start screen */
+  #start { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; max-width: 340px; gap: 18px; }
+  #start p { color: var(--muted); line-height: 1.5; margin: 0; }
+  button.primary { background: var(--amber); color: #1a1205; border: 0; border-radius: 999px;
+    font-size: 18px; font-weight: 700; padding: 16px 44px; cursor: pointer; }
+  button.primary:active { transform: scale(.97); }
+
+  /* Compass */
+  #app { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; }
+  .dial { position: relative; width: min(82vw, 340px); aspect-ratio: 1; margin: 10px 0 6px; }
+  .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ring { will-change: transform; }
+  #arrow { will-change: transform; filter: drop-shadow(0 4px 14px rgba(232,163,61,.35)); }
+  .dial .heading-mark { position: absolute; top: -4px; left: 50%; width: 0; height: 0; transform: translateX(-50%);
+    border-left: 8px solid transparent; border-right: 8px solid transparent; border-top: 12px solid var(--text); }
+
+  .dist { font-size: 56px; font-weight: 800; letter-spacing: -.02em; line-height: 1; margin-top: 8px;
+    font-variant-numeric: tabular-nums; }
+  .dir { color: var(--amber); font-size: 17px; font-weight: 600; margin-top: 8px; min-height: 22px; }
+  .store { text-align: center; margin-top: 14px; }
+  .store .name { font-size: 20px; font-weight: 700; }
+  .store .meta { color: var(--muted); font-size: 14px; margin-top: 4px; line-height: 1.4; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .actions a, .actions button { color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 999px; padding: 10px 18px; font-size: 14px; text-decoration: none; cursor: pointer; }
+
+  .status { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; min-height: 18px; line-height: 1.4; }
+
+  .list { width: 100%; margin-top: 18px; border-top: 1px solid var(--line); }
+  .list h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+    margin: 14px 0 6px; font-weight: 600; }
+  .list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); padding: 12px 2px;
+    font-size: 15px; text-align: left; cursor: pointer; }
+  .list button .d { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .list button.on { color: var(--amber); }
+  .list button.on .d { color: var(--amber); }
+
+  footer { margin-top: auto; padding-top: 18px; font-size: 11px; color: #6b645d; text-align: center; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Liquor Compass</h1>
+
+  <section id="start">
+    <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#2e2a33" stroke-width="6"/>
+      <path d="M50 12 L66 62 L50 53 L34 62 Z" fill="#e8a33d"/>
+    </svg>
+    <p>Points you to the nearest liquor store with distance in miles, switching to feet when you're close.</p>
+    <p>Your location is only used while this screen is open. It stops as soon as you leave the app.</p>
+    <button class="primary" id="go">Start</button>
+  </section>
+
+  <section id="app" hidden>
+    <div class="dial">
+      <div class="heading-mark" aria-hidden="true"></div>
+      <svg id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <svg id="arrow" viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M100 30 L128 128 L100 112 L72 128 Z" fill="#e8a33d"/>
+        <path d="M100 30 L100 112 L72 128 Z" fill="#f2c069"/>
+        <circle cx="100" cy="100" r="5" fill="#121014"/>
+      </svg>
+    </div>
+
+    <div class="dist" id="dist">…</div>
+    <div class="dir" id="dir"></div>
+
+    <div class="store">
+      <div class="name" id="name">Finding your location…</div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="actions" id="actions" hidden>
+      <a id="maps" target="_blank" rel="noopener">Directions</a>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="list" id="listWrap" hidden>
+      <h2>Nearby · tap to target</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <footer>Store data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
+</main>
+
+<script>
+(() => {
+  // ---------- Settings ----------
+  const OVERPASS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter'
+  ];
+  const SEARCH_RADII_M = [3000, 8000, 20000, 50000]; // widen until something is found
+  const REFETCH_AFTER_M = 800;   // look again after moving this far
+  const FEET_BELOW = 1000;       // show feet under 1,000 ft (~0.19 mi)
+  const ARRIVED_FT = 60;
+
+  // ---------- State ----------
+  let started = false, watchId = null, compassOn = false, gotCompass = false;
+  let pos = null, heading = null;
+  let stores = [], pinnedId = null, lastFetchAt = null, fetching = false;
+  let ringAngle = 0, arrowAngle = 0;
+
+  const $ = id => document.getElementById(id);
+
+  // ---------- Math ----------
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+  function distanceM(a, b) {
+    const R = 6371000, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function bearingDeg(a, b) {
+    const y = Math.sin(rad(b.lon - a.lon)) * Math.cos(rad(b.lat));
+    const x = Math.cos(rad(a.lat)) * Math.sin(rad(b.lat)) - Math.sin(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.cos(rad(b.lon - a.lon));
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  }
+  const norm = a => ((a % 360) + 540) % 360 - 180; // -180..180
+  const CARD = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+  const CARD_SHORT = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const cardIdx = d => Math.round(d / 45) % 8;
+
+  function fmtDistance(m) {
+    const ft = m * 3.28084;
+    if (ft < FEET_BELOW) return (ft < 100 ? Math.round(ft / 5) * 5 : Math.round(ft / 10) * 10).toLocaleString() + ' ft';
+    const mi = m / 1609.344;
+    return (mi < 1 ? mi.toFixed(2) : mi < 10 ? mi.toFixed(1) : Math.round(mi).toString()) + ' mi';
+  }
+
+  // ---------- Compass ring ----------
+  (function drawRing() {
+    let s = '<circle cx="100" cy="100" r="92" fill="#1c1920" stroke="#2e2a33" stroke-width="2"/>';
+    for (let a = 0; a < 360; a += 10) {
+      const major = a % 90 === 0, mid = a % 30 === 0;
+      const r1 = 90, r2 = major ? 78 : mid ? 82 : 86;
+      const x1 = 100 + r1 * Math.sin(rad(a)), y1 = 100 - r1 * Math.cos(rad(a));
+      const x2 = 100 + r2 * Math.sin(rad(a)), y2 = 100 - r2 * Math.cos(rad(a));
+      s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? '#f3eee8' : '#5a535f'}" stroke-width="${major ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+    }
+    [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([t, a]) => {
+      const x = 100 + 66 * Math.sin(rad(a)), y = 100 - 66 * Math.cos(rad(a));
+      s += `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700"
+        fill="${t === 'N' ? '#e8a33d' : '#9d958c'}" transform="rotate(${a} ${x} ${y})" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${t}</text>`;
+    });
+    $('ring').innerHTML = s;
+  })();
+
+  // ---------- Location (foreground only) ----------
+  function startWatch() {
+    if (watchId !== null || !('geolocation' in navigator)) return;
+    watchId = navigator.geolocation.watchPosition(onPosition, onPositionError,
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+  }
+  function stopWatch() {
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  }
+  function onPosition(p) {
+    pos = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy };
+    if (!lastFetchAt || distanceM(lastFetchAt, pos) > REFETCH_AFTER_M) loadStores();
+    render();
+  }
+  function onPositionError(err) {
+    if (err.code === 1) {
+      $('name').textContent = 'Location access is off';
+      setStatus('Allow location for this site in your browser settings, then tap Start again.');
+      $('go').textContent = 'Try again';
+      showStart(true);
+    } else {
+      setStatus('Still looking for a GPS signal…');
+    }
+  }
+
+  // ---------- Compass (foreground only) ----------
+  function onOrientation(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;                       // iPhone
+    } else if (e.absolute && e.alpha !== null) {
+      h = 360 - e.alpha;                                // Android
+    }
+    if (h === null) return;
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    heading = (h + screenAngle + 360) % 360;
+    gotCompass = true;
+  }
+  function startCompass() {
+    if (compassOn) return;
+    compassOn = true;
+    if ('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onOrientation);
+    else window.addEventListener('deviceorientation', onOrientation);
+  }
+  function stopCompass() {
+    compassOn = false;
+    window.removeEventListener('deviceorientationabsolute', onOrientation);
+    window.removeEventListener('deviceorientation', onOrientation);
+  }
+
+  // ---------- Store lookup (OpenStreetMap) ----------
+  async function queryOverpass(lat, lon, radius) {
+    const q = `[out:json][timeout:25];nwr["shop"~"^(alcohol|wine)$"](around:${radius},${lat},${lon});out center tags;`;
+    let lastErr;
+    for (const url of OVERPASS) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 25000);
+      try {
+        const r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return (await r.json()).elements || [];
+      } catch (e) { lastErr = e; } finally { clearTimeout(t); }
+    }
+    throw lastErr;
+  }
+  function parseStore(el) {
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (lat == null || lon == null) return null;
+    const t = el.tags || {};
+    const street = [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ');
+    const address = [street, t['addr:city']].filter(Boolean).join(', ');
+    return { id: el.type + el.id, lat, lon, name: t.name || t.brand || 'Liquor store',
+      address, hours: t.opening_hours || '' };
+  }
+  async function loadStores() {
+    if (fetching || !pos) return;
+    fetching = true;
+    const here = { lat: pos.lat, lon: pos.lon };
+    setStatus(stores.length ? 'Updating nearby stores…' : 'Searching for liquor stores…');
+    try {
+      let found = [];
+      for (const r of SEARCH_RADII_M) {
+        found = (await queryOverpass(here.lat, here.lon, r)).map(parseStore).filter(Boolean);
+        if (found.length) break;
+      }
+      stores = found;
+      lastFetchAt = here;
+      setStatus(found.length ? '' : 'No liquor stores found within about 30 miles.');
+    } catch (e) {
+      setStatus('Couldn’t reach the store database. Check your connection and tap Refresh.');
+    } finally {
+      fetching = false;
+      render();
+    }
+  }
+
+  // ---------- Rendering ----------
+  let statusMsg = '';
+  function setStatus(m) { statusMsg = m; $('status').textContent = m; }
+
+  function currentTarget() {
+    if (!pos || !stores.length) return null;
+    stores.forEach(s => { s.dist = distanceM(pos, s); s.bearing = bearingDeg(pos, s); });
+    stores.sort((a, b) => a.dist - b.dist);
+    return stores.find(s => s.id === pinnedId) || stores[0];
+  }
+
+  function render() {
+    const t = currentTarget();
+    if (!t) {
+      if (pos && !fetching && !stores.length && lastFetchAt) { $('name').textContent = 'Nothing nearby'; }
+      else if (pos) { $('name').textContent = 'Searching…'; }
+      $('dist').textContent = '…'; $('dir').textContent = ''; $('meta').textContent = '';
+      $('actions').hidden = true; $('listWrap').hidden = true;
+      return;
+    }
+    const ft = t.dist * 3.28084;
+    $('dist').textContent = ft < ARRIVED_FT ? 'You’re here' : fmtDistance(t.dist);
+    $('dir').textContent = ft < ARRIVED_FT ? '' :
+      `${Math.round(t.bearing)}° ${CARD[cardIdx(t.bearing)]}` + (heading === null ? '' : ' · ' + turnHint(t.bearing));
+    $('name').textContent = t.name;
+    $('meta').textContent = [t.address, t.hours && 'Hours: ' + t.hours].filter(Boolean).join(' · ');
+    $('maps').href = mapsLink(t);
+    $('actions').hidden = false;
+
+    // GPS accuracy note when it matters
+    let note = statusMsg;
+    if (!note && pos.acc && pos.acc * 3.28084 > 150 && ft < 1500) note = `GPS is accurate to about ${fmtDistance(pos.acc)}.`;
+    if (!note && compassOn && !gotCompass && startedAt && Date.now() - startedAt > 3000)
+      note = 'No compass detected. Top of the dial is north.';
+    $('status').textContent = note;
+
+    renderList(t);
+  }
+
+  function turnHint(b) {
+    const d = norm(b - heading);
+    if (Math.abs(d) <= 15) return 'straight ahead';
+    if (Math.abs(d) >= 165) return 'behind you';
+    return (d > 0 ? 'turn right ' : 'turn left ') + Math.round(Math.abs(d)) + '°';
+  }
+
+  function mapsLink(s) {
+    const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document;
+    return isApple
+      ? `https://maps.apple.com/?daddr=${s.lat},${s.lon}&q=${encodeURIComponent(s.name)}`
+      : `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+  }
+
+  let lastListKey = '';
+  function renderList(t) {
+    const top = stores.slice(0, 6);
+    if (top.length < 2) { $('listWrap').hidden = true; return; }
+    const key = top.map(s => s.id + fmtDistance(s.dist)).join('|') + t.id;
+    if (key === lastListKey) return;
+    lastListKey = key;
+    $('listWrap').hidden = false;
+    $('list').innerHTML = '';
+    top.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (s.id === t.id) b.className = 'on';
+      const n = document.createElement('span'); n.textContent = s.name;
+      const d = document.createElement('span'); d.className = 'd';
+      d.textContent = `${fmtDistance(s.dist)} ${CARD_SHORT[cardIdx(s.bearing)]}`;
+      b.append(n, d);
+      b.onclick = () => { pinnedId = (s.id === stores[0].id) ? null : s.id; lastListKey = ''; render(); };
+      $('list').appendChild(b);
+    });
+  }
+
+  // Smooth animation loop for the dial and arrow
+  function frame() {
+    if (started && !document.hidden) {
+      const t = currentTarget();
+      const h = heading ?? 0;
+      const ringTarget = -h;
+      const arrowTarget = t ? t.bearing - h : 0;
+      ringAngle += norm(ringTarget - ringAngle) * 0.18;
+      arrowAngle += norm(arrowTarget - arrowAngle) * 0.18;
+      $('ring').style.transform = `rotate(${ringAngle}deg)`;
+      $('arrow').style.transform = `rotate(${arrowAngle}deg)`;
+      $('arrow').style.opacity = t ? 1 : 0.25;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- Start / stop with app visibility ----------
+  let startedAt = 0, tick = null;
+  function showStart(on) { $('start').hidden = !on; $('app').hidden = on; }
+
+  $('go').addEventListener('click', async () => {
+    // iPhone needs explicit permission for the compass, requested from a tap
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+    }
+    if (!('geolocation' in navigator)) { setStatus('This browser can’t share location.'); return; }
+    started = true; startedAt = Date.now();
+    showStart(false);
+    startWatch(); startCompass();
+    if (!tick) tick = setInterval(() => { if (started && !document.hidden) render(); }, 1000);
+  });
+
+  $('refresh').addEventListener('click', () => { lastFetchAt = null; stores = stores.slice(); loadStores(); });
+
+  // Location and compass run only while the app is on screen
+  document.addEventListener('visibilitychange', () => {
+    if (!started) return;
+    if (document.hidden) { stopWatch(); stopCompass(); }
+    else { startWatch(); startCompass(); }
+  });
+  window.addEventListener('pagehide', () => { stopWatch(); stopCompass(); });
+})();
+</script>
+</body>
+</html>
